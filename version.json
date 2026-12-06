@@ -1,5 +1,5 @@
 {
-  "version": 1,
-  "notas": "Versión inicial",
-  "fecha": "2026-11-22"
+  "version": 2,
+  "notas": "Mejora el % para que no se repitan las cartas",
+  "fecha": "2026-12-06"
 }
