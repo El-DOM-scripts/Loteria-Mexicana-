@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1d1a4d">
 <meta name="robots" content="noindex">
-<link rel="manifest" href="control.webmanifest">
+<link rel="manifest" href="panelapp.webmanifest">
 <link rel="icon" type="image/png" href="icon-control-192.png">
 <link rel="apple-touch-icon" href="icon-control-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -77,6 +77,7 @@ p{line-height:1.4}
     <input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" style="text-transform:none">
     <button class="prim" id="entrar">Entrar</button>
     <p class="err" id="pwErr" role="alert" hidden></p>
+    <div class="fila"><button class="sec" id="instalar0" hidden>Instalar app</button><button class="sec" id="reparar0">Reparar</button></div>
   </section>
 
   <div id="todo" hidden>
@@ -121,7 +122,8 @@ p{line-height:1.4}
   <ul id="lista" aria-live="polite"></ul>
   <p class="vacio" id="vacioL" hidden>Todavía no hay nadie. Cada celular aparece aquí en cuanto abre la app.</p>
   <p class="nota">Cada clave se crea al abrir la app y deja de servir cuando la app se cierra.</p>
-  <div class="fila"><button class="sec" id="bloquear">Bloquear</button></div>
+  <div class="fila"><button class="sec" id="instalar" hidden>Instalar app</button><button class="sec" id="reparar">Reparar</button><button class="sec" id="bloquear">Bloquear</button></div>
+  <p class="nota">¿Se quedó trabada? Pulsa Reparar: borra lo guardado de la app y la vuelve a cargar con la última versión.</p>
   </div>
 </main>
 
@@ -322,6 +324,19 @@ async function entrar(){
 }
 $("entrar").onclick=entrar;
 $("pw").addEventListener("keydown",e=>{if(e.key==="Enter")entrar()});
+// Instalar como app (sin barra del navegador). En iPhone: Compartir › Agregar a pantalla de inicio.
+let instP=null;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();instP=e;$("instalar").hidden=false;$("instalar0").hidden=false});
+addEventListener("appinstalled",()=>{instP=null;$("instalar").hidden=true;$("instalar0").hidden=true});
+const instalar=async()=>{if(!instP)return;instP.prompt();try{await instP.userChoice}catch(e){}instP=null;$("instalar").hidden=true;$("instalar0").hidden=true};
+$("instalar").onclick=$("instalar0").onclick=instalar;
+// Reparar: quita el service worker y las copias guardadas y recarga desde internet (no borra tu sesión).
+async function reparar(){
+  try{const rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(r=>r.unregister()))}catch(e){}
+  try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}
+  location.replace(location.pathname+"?r="+Date.now());
+}
+$("reparar").onclick=$("reparar0").onclick=reparar;
 $("bloquear").onclick=()=>{try{localStorage.removeItem(LK)}catch(e){}location.reload()};
 (async()=>{
   if(!(window.crypto&&crypto.subtle)){$("pwErr").hidden=false;$("pwErr").textContent="Este navegador no permite el acceso seguro (abre el link con https).";return}
