@@ -128,7 +128,15 @@ dialog .nota{font-size:13px;opacity:.85;margin-top:8px}
 .hist{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
 .mini{flex:0 0 auto;width:66px;background:var(--papel);color:var(--tinta);border-radius:8px;text-align:center;padding:4px 2px;font-size:10px;font-weight:700;border-bottom:4px solid var(--turq)}
 .mini span{display:block;font-size:30px;line-height:1.2}
-#sn{margin:22px 0 2px;text-align:center;font-size:9px;letter-spacing:2px;color:var(--papel);opacity:.13;user-select:none;-webkit-user-select:none}
+
+#sinNet{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(20,17,60,.97);text-align:center;color:var(--papel)}
+#sinNet.on{display:flex}
+#sinNet .caja{max-width:360px}
+#sinNet h2{font-size:26px;color:var(--oro);margin-bottom:12px}
+#sinNet p{line-height:1.45;margin-bottom:10px}
+#sinNet button{width:100%;margin-top:14px;font:inherit;font-weight:700;font-size:20px;padding:16px;border:0;border-radius:12px;background:var(--rosa);color:#fff;cursor:pointer}
+#sinNet button:focus-visible{outline:3px solid var(--oro);outline-offset:3px}
+#sinNet .ayuda{font-size:14px;opacity:.9}
 </style>
 </head>
 <body>
@@ -158,6 +166,14 @@ dialog .nota{font-size:13px;opacity:.85;margin-top:8px}
   <h2>Ya salieron</h2>
   <div class="hist" id="hist"><p class="info">Todavía no sale ninguna carta.</p></div>
 </main>
+<div id="sinNet" role="alertdialog" aria-modal="true" aria-labelledby="sinNetT" aria-describedby="sinNetD">
+  <div class="caja">
+    <h2 id="sinNetT">Conéctate a internet</h2>
+    <p id="sinNetD">Necesitamos internet para el barajeo inteligente. Sin conexión no se puede jugar.</p>
+    <button id="sinNetBtn">Conectar</button>
+    <p class="ayuda" id="sinNetAy" hidden>Si no se abrió solo: ve a Ajustes › Wi‑Fi (o datos móviles) y conéctate. Esta pantalla se quita sola.</p>
+  </div>
+</div>
 
 <audio id="reproductor" preload="none"></audio>
 <dialog id="biblioteca" aria-labelledby="bibT">
@@ -216,7 +232,6 @@ dialog .nota{font-size:13px;opacity:.85;margin-top:8px}
   <h3>Versión</h3>
   <p class="nota" id="verTxt" style="margin:0 0 8px">Sin consultar todavía.</p>
   <button class="sec" id="buscarAct" style="width:100%">Buscar actualización</button>
-  <p id="sn" aria-hidden="true"></p>
 </dialog>
 
 <dialog id="confirma">
@@ -262,12 +277,12 @@ let regKey="";
 function registrarPartida(){ // al terminar una partida, sus primeras 12 cartas suman calor (las más tempranas, más)
   const k=salidas.join(",");if(!k||k===regKey)return;regKey=k;
   calor=calor.map(x=>x*0.6);
-  salidas.slice(0,14).forEach((c,j)=>{calor[c]+=1-j/14});
+  salidas.slice(0,20).forEach((c,j)=>{calor[c]+=1-j/20});
   try{localStorage.setItem("calorLoteria",JSON.stringify(calor.map(x=>+x.toFixed(3))))}catch(e){}
 }
 function pesos(){
   const f=i=>favOn&&esFav(i);
-  const r=CARTAS.map((_,i)=>1/(1+6*calor[i]));
+  const r=CARTAS.map((_,i)=>1/(1+12*calor[i]));
   const S=favOn?FAVORITAS.length*P_FAV:0;
   let nf=0,ff=0;r.forEach((x,i)=>{f(i)?ff+=x:nf+=x});
   return r.map((x,i)=>f(i)?S*x/ff:(1-S)*x/nf);
@@ -1063,27 +1078,38 @@ function fijarNivelRemoto(n){
 }
 
 // ---------- Enlace ----------
-// Siempre activo y sin nada visible: el número tenue al final de Ajustes es el código para conectar la otra página.
-// Usa ntfy.sh como buzón (sin cuenta ni servidor propio): escucha en "loteria-CÓDIGO-cmd" y responde en "loteria-CÓDIGO-est".
+// Al abrir la app se genera una clave (letras y números) que solo vive mientras la app está abierta: no se guarda,
+// y al cerrarla deja de servir. La app se anuncia cada pocos segundos en un registro común (ntfy.sh) para que
+// aparezca en la lista de control.html, y escucha ahí sus órdenes en "loteria-CLAVE-cmd" (responde en "loteria-CLAVE-est").
 enlace=(function(){
-  const SRV="https://ntfy.sh",K="loteriaEnlace";
-  function nuevoCod(){   // 4 números y 1 letra (sin i, l, o para no confundir), p. ej. 4827k
-    const L="abcdefghjkmnpqrstuvwxyz",a=new Uint8Array(12);
-    try{crypto.getRandomValues(a)}catch(e){for(let i=0;i<a.length;i++)a[i]=Math.floor(Math.random()*256)}
-    let d="";for(let i=0;i<11&&d.length<4;i++)if(a[i]<250)d+=a[i]%10;   // sin sesgo: se descartan 250-255
-    while(d.length<4)d+=Math.floor(Math.random()*10);
-    return d+L[a[11]%L.length];
+  const SRV="https://ntfy.sh",REG="loteria-reg-7q3x9k";
+  function nuevoCod(){   // 6 caracteres, siempre con al menos una letra y un número (sin i, l, o, 0, 1)
+    const A="abcdefghjkmnpqrstuvwxyz23456789";
+    for(;;){
+      const a=new Uint8Array(24);
+      try{crypto.getRandomValues(a)}catch(e){for(let i=0;i<a.length;i++)a[i]=Math.floor(Math.random()*256)}
+      let c="";for(let i=0;i<a.length&&c.length<6;i++)if(a[i]<248)c+=A[a[i]%A.length];
+      if(c.length===6&&/[a-z]/.test(c)&&/\d/.test(c))return c;
+    }
   }
-  let cfg=leerLS(K);
-  if(!cfg||typeof cfg!=="object"||!/^\d{4}[a-z]$/.test(cfg.cod||"")){cfg={cod:nuevoCod(),id:""};escribirLS(K,cfg)}
-  let es=null,rt=0,pt=0,fallos=0,anunciado=false;
+  const cod=nuevoCod();   // solo en memoria
+  // La clave nunca viaja en claro: se cifra con la llave pública del dueño (solo su contraseña abre la llave privada en control.html).
+  const PUB={"kty":"RSA","n":"xQPfxk5-guPWJEcb1yaLv1V1L_59J59fFIiphRAMPF1QIb6f6iA5df54cigXDPBhEhWq5YAxQhP2SRqE6uUQYV-YpNxMSfSwYr4WMlOV2_h-lQikhGfko528jDvnGt6LLVlz8FeemepljQ7Ivtm6cpVW3SsBADWWQPUCL-MRUNg2QHbI-qkpp828fLZV8hRGjZdFimI8WXoZKfLcMk5SB9ERr8vJDk57AW6wt6epal4X9nX1rMF5zQ15IOOi5VqiUv0Z4hjYVQuquEAzVFOCQyJ4Oe4er2RXxrEA6a8qeOb-aay-hYf-EpMHDFeaq2oKhGrpCX4i0fqYbg4jXStj7Q","e":"AQAB","alg":"RSA-OAEP-256","ext":true,"key_ops":["encrypt"]};
+  let X="";   // clave cifrada (base64); vacía hasta que termina de cifrarse
+  (async()=>{try{
+    const k=await crypto.subtle.importKey("jwk",PUB,{name:"RSA-OAEP",hash:"SHA-256"},false,["encrypt"]);
+    const b=new Uint8Array(await crypto.subtle.encrypt({name:"RSA-OAEP"},k,new TextEncoder().encode(cod)));
+    let t="";b.forEach(v=>t+=String.fromCharCode(v));X=btoa(t);latido();
+  }catch(e){}})();
+  let ultId="",es=null,rt=0,pt=0,lt=0,fallos=0,anunciado=false;
   const vistos=new Set();
-  const top=s=>"loteria-"+cfg.cod+"-"+s;
-  const guardar=()=>escribirLS(K,cfg);
+  const top=s=>"loteria-"+cod+"-"+s;
   function estado(){return {c:"estado",pref:!!favPref,on:!!favOn,rot:modo==="rotativo",nivel:favNivel,t:Date.now()}}
+  function enviar(t,o){try{fetch(SRV+"/"+t,{method:"POST",body:JSON.stringify(o)}).catch(()=>{})}catch(e){}}
+  function latido(){if(!X)return;enviar(REG,{c:"app",x:X,pref:!!favPref,rot:modo==="rotativo",nivel:favNivel,t:Date.now()})}
   function publicar(){   // con una pequeña espera para juntar varios cambios seguidos en un solo mensaje
     clearTimeout(pt);
-    pt=setTimeout(()=>{try{fetch(SRV+"/"+top("est"),{method:"POST",body:JSON.stringify(estado())}).catch(()=>{})}catch(e){}},400);
+    pt=setTimeout(()=>{enviar(top("est"),estado());latido()},400);
   }
   function orden(m){
     let d;try{d=JSON.parse(m.message)}catch(e){return}
@@ -1094,37 +1120,38 @@ enlace=(function(){
   }
   function recibir(ev){
     let m;try{m=JSON.parse(ev.data)}catch(e){return}
-    if(!m||m.event!=="message"||!m.id||m.id===cfg.id||vistos.has(m.id))return;
+    if(!m||m.event!=="message"||!m.id||vistos.has(m.id))return;
     vistos.add(m.id);if(vistos.size>200)vistos.delete(vistos.values().next().value);
-    cfg.id=m.id;guardar();
+    ultId=m.id;
     orden(m);
   }
   function conectar(){
     clearTimeout(rt);
     if(es){try{es.close()}catch(e){}es=null}
     if(!window.EventSource)return;
-    // since=último mensaje visto: si el celular estuvo sin conexión, al volver recibe las órdenes que se quedaron pendientes.
-    const q=(cfg.id&&fallos<2)?"?since="+encodeURIComponent(cfg.id):"";
+    // Clave nueva en cada apertura: solo interesan las órdenes de esta sesión (o las que llegaron mientras se reconectaba).
+    const q="?since="+(ultId&&fallos<2?encodeURIComponent(ultId):Math.floor(Date.now()/1000)-2);
     const e=es=new EventSource(SRV+"/"+top("cmd")+"/sse"+q);
     e.onopen=()=>{fallos=0;if(!anunciado){anunciado=true;publicar()}};
     e.addEventListener("message",recibir);
     e.onerror=()=>{if(es!==e)return;fallos++;try{e.close()}catch(x){}es=null;rt=setTimeout(conectar,Math.min(30000,3000*fallos))};
   }
-  const n=$("sn");if(n)n.textContent=cfg.cod.toUpperCase();
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!(es&&es.readyState===1)){fallos=0;conectar()}});
-  addEventListener("online",()=>{fallos=0;conectar()});
+  latido();lt=setInterval(latido,15000);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){latido();if(!(es&&es.readyState===1)){fallos=0;conectar()}}});
+  addEventListener("online",()=>{fallos=0;conectar();latido()});
+  addEventListener("pageshow",e=>{if(e.persisted){latido();conectar()}});
+  addEventListener("pagehide",()=>{try{navigator.sendBeacon&&X&&navigator.sendBeacon(SRV+"/"+REG,JSON.stringify({c:"adios",x:X}))}catch(e){}});
   conectar();
   return {publicar};
 })();
 
 document.addEventListener("click",e=>{if(e.target.id!=="reiniciar")taps=0});
 function barajarMazo(){
+  // Barajar corta la partida en curso (la pausa y la guarda en el historial) y arma una partida nueva con mazo nuevo, lista para empezar.
   animarBaraja();
-  if(!mazo.length)nuevaPartida();      // si ya salieron todas, arma un mazo nuevo de 54
-  else mazo=barajarPeso(mazo);             // si no, revuelve las que faltan (en juego, en pausa o sin empezar)
+  nuevaPartida();
   const a=$("actual");a.classList.remove("baraja");void a.offsetWidth;a.classList.add("baraja");
-  $("cuenta").textContent="Mazo barajado · Faltan "+mazo.length+" cartas";
-  guardarPartida();
+  $("cuenta").textContent="Mazo barajado · Partida nueva lista · Faltan "+mazo.length+" cartas";
 }
 
 function nuevaPartida(){
@@ -1151,6 +1178,30 @@ try{favPref=localStorage.getItem("loteriaFav")==="1"}catch(e){}
 aplicarTruco();
 pintarModo();
 if(!restaurar())nuevaPartida();
+
+// ---------- Sin internet: bloquea la app hasta que vuelva la conexión ----------
+(function(){
+  const o=$("sinNet"),m=document.querySelector("main");
+  function revisar(){
+    const off=navigator.onLine===false;
+    o.classList.toggle("on",off);
+    if(m){if(off)m.setAttribute("inert","");else m.removeAttribute("inert")}
+    if(off){if(corriendo)pausar();setTimeout(()=>{try{$("sinNetBtn").focus()}catch(e){}},50)}
+    else $("sinNetAy").hidden=true;
+  }
+  $("sinNetBtn").onclick=()=>{
+    $("sinNetAy").hidden=false;
+    const ua=navigator.userAgent;
+    // Una página web no puede abrir Ajustes en todos los sistemas: se intenta y, si no, queda la indicación escrita.
+    try{
+      if(/Android/i.test(ua))location.href="intent:#Intent;action=android.settings.WIFI_SETTINGS;end";
+      else if(/iPhone|iPad|iPod/i.test(ua))location.href="App-Prefs:root=WIFI";
+    }catch(e){}
+  };
+  addEventListener("offline",revisar);addEventListener("online",revisar);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")revisar()});
+  revisar();
+})();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
