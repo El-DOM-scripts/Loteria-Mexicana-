@@ -5,15 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1d1a4d">
 <meta name="robots" content="noindex">
-<title>Panel</title>
+<link rel="manifest" href="control.webmanifest">
+<link rel="icon" type="image/png" href="icon-control-192.png">
+<link rel="apple-touch-icon" href="icon-control-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Control">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Servidor y control</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#1d1a4d;--bg2:#2a2670;--rosa:#e4007c;--turq:#0e9aa7;--oro:#f5b700;--papel:#fff8e7;--tinta:#1d1a4d}
 *{box-sizing:border-box;margin:0}
 body{background:var(--bg);color:var(--papel);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 28px)}
-main{max-width:420px;margin:0 auto}
-h1{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:28px;color:var(--oro);text-align:center;margin:10px 0 22px}
+main{max-width:460px;margin:0 auto}
+h1{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:28px;color:var(--oro);text-align:center;margin:10px 0 18px}
+h2{font-size:17px;color:var(--oro);margin:26px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h2 small{font-weight:400;font-size:13px;color:var(--papel);opacity:.8}
 [hidden]{display:none!important}
 button,input{font:inherit}
 button{font-weight:700;border:0;border-radius:12px;padding:14px 16px;min-height:50px;cursor:pointer}
@@ -21,15 +30,25 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--oro);outline-of
 button:disabled{cursor:default}
 .prim{background:var(--rosa);color:#fff;font-size:20px;width:100%;margin-top:12px}
 .sec{background:var(--bg2);color:var(--papel);border:2px solid var(--turq);flex:1}
-.fila{display:flex;gap:10px;margin-top:18px}
-label{display:block;font-weight:700;margin:14px 0 6px}
-input{width:100%;padding:14px 12px;border-radius:10px;border:2px solid var(--turq);background:var(--bg);color:var(--papel);letter-spacing:1px}
+.fila{display:flex;gap:10px;margin-top:14px}
+label{display:block;font-weight:700;margin:6px 0 6px}
+input{width:100%;padding:14px 12px;border-radius:10px;border:2px solid var(--turq);background:var(--bg);color:var(--papel);letter-spacing:2px;font-size:18px;text-transform:uppercase}
 p{line-height:1.4}
 .nota{font-size:13px;opacity:.85;margin-top:10px}
 .err{color:#ff8fb8;font-weight:700;margin-top:10px}
 
-/* El interruptor: un solo botón grande */
-.tog{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:230px;border-radius:26px;padding:24px 16px;background:var(--bg2);color:var(--papel);border:4px solid var(--turq);box-shadow:0 8px 0 #0005;transition:background .2s,border-color .2s,color .2s}
+/* Lista de jugadores (servidor) */
+#lista{list-style:none;padding:0;display:flex;flex-direction:column;gap:10px}
+#lista li{display:flex;align-items:center;gap:10px;background:var(--bg2);border:2px solid var(--turq);border-radius:14px;padding:10px 10px 10px 14px}
+#lista li.sel{border-color:var(--oro)}
+.cd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:24px;letter-spacing:3px;color:var(--oro)}
+.inf{flex:1;min-width:0;font-size:12px;opacity:.85;line-height:1.3}
+.mini{min-height:44px;padding:10px 12px;font-size:14px;border:2px solid var(--turq);background:var(--bg);color:var(--papel)}
+.mini.ok{background:var(--oro);color:var(--tinta);border-color:var(--oro)}
+.vacio{opacity:.8;font-size:14px;padding:14px;border:2px dashed var(--turq);border-radius:14px;text-align:center}
+
+/* El interruptor */
+.tog{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;min-height:210px;border-radius:26px;padding:24px 16px;background:var(--bg2);color:var(--papel);border:4px solid var(--turq);box-shadow:0 8px 0 #0005;transition:background .2s,border-color .2s,color .2s}
 .tog:active:not(:disabled){transform:translateY(4px);box-shadow:0 4px 0 #0005}
 .tog .tNom{font-size:15px;opacity:.85}
 .tog .tEst{font-family:"Alfa Slab One",Georgia,serif;font-weight:400;font-size:clamp(34px,11vw,46px);line-height:1.1}
@@ -43,23 +62,41 @@ p{line-height:1.4}
 .nvb:disabled{opacity:.7}
 #msg{min-height:44px;margin-top:18px;text-align:center;font-weight:600}
 .aviso{margin-top:10px;padding:12px;border-radius:10px;background:#f5b70033;font-size:14px}
+.cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.cab .cd{font-size:22px}
 #vis{text-align:center}
 @media(prefers-reduced-motion:reduce){.tog{transition:none}}
 </style>
 </head>
 <body>
 <main>
-  <h1>Panel</h1>
+  <h1>Servidor y control</h1>
 
-  <section id="vincular" hidden>
-    <p>Escribe el código del celular: 4 números y una letra.</p>
-    <label for="cod">Código</label>
-    <input id="cod" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="text" maxlength="8">
-    <button class="prim" id="conectar">Conectar</button>
+  <section id="bloqueo">
+    <label for="pw">Contraseña</label>
+    <input id="pw" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" style="text-transform:none">
+    <button class="prim" id="entrar">Entrar</button>
+    <p class="err" id="pwErr" role="alert" hidden></p>
+  </section>
+
+  <div id="todo" hidden>
+
+  <!-- CONTROL -->
+  <section id="vincular">
+    <label for="cod">Clave del jugador</label>
+    <input id="cod" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" maxlength="12" placeholder="Pega aquí la clave">
+    <div class="fila">
+      <button class="sec" id="pegar">Pegar</button>
+      <button class="prim" id="conectar" style="flex:2;margin-top:0">Controlar</button>
+    </div>
     <p class="err" id="vErr" role="alert" hidden></p>
   </section>
 
   <section id="panel" hidden>
+    <div class="cab">
+      <div><small style="opacity:.8">Controlando a</small><div class="cd" id="cabCod"></div></div>
+      <button class="mini" id="olv">Soltar</button>
+    </div>
     <button class="tog" id="tog" aria-pressed="false">
       <span class="tNom">Truco</span>
       <span class="tEst" id="tEst">Sin datos</span>
@@ -74,33 +111,34 @@ p{line-height:1.4}
       <p class="nota">Probabilidad de que cada carta favorita salga primero. Sin truco es 1.85%.</p>
     </div>
     <p id="msg" role="status" aria-live="polite"></p>
-    <p class="aviso" id="rotNota" hidden>El celular está en modo Rotativo: el truco queda en espera y vuelve solo al cambiar a Clásico.</p>
+    <p class="aviso" id="rotNota" hidden>Ese celular está en modo Rotativo: el truco queda en espera y vuelve solo al cambiar a Clásico.</p>
     <p class="nota" id="vis"></p>
-    <div class="fila">
-      <button class="sec" id="act">Actualizar</button>
-      <button class="sec" id="olv">Cambiar código</button>
-    </div>
+    <div class="fila"><button class="sec" id="act">Actualizar</button></div>
   </section>
+
+  <!-- SERVIDOR -->
+  <h2>Jugadores conectados <small id="cuenta"></small></h2>
+  <ul id="lista" aria-live="polite"></ul>
+  <p class="vacio" id="vacioL" hidden>Todavía no hay nadie. Cada celular aparece aquí en cuanto abre la app.</p>
+  <p class="nota">Cada clave se crea al abrir la app y deja de servir cuando la app se cierra.</p>
+  <div class="fila"><button class="sec" id="bloquear">Bloquear</button></div>
+  </div>
 </main>
 
 <script>
-// Panel remoto. Habla con el celular a través de ntfy.sh (buzón público, sin cuenta).
-// Canal de órdenes: loteria-CÓDIGO-cmd   ·   Canal de respuestas del celular: loteria-CÓDIGO-est
+// Servidor + control en una sola página. Sin servidor propio: usa el buzón público ntfy.sh.
+//  · Registro común (REG): cada app se anuncia ahí con su clave cada 15 s; así se arma la lista.
+//  · Canal de órdenes de cada app: loteria-CLAVE-cmd  ·  Respuestas de la app: loteria-CLAVE-est
 const $=id=>document.getElementById(id);
-const SRV="https://ntfy.sh",K="loteriaControlCodigo";
+const SRV="https://ntfy.sh",REG="loteria-reg-7q3x9k",CADUCA=120000;
 let cod="",es=null,rt=0,fallos=0,ultId="",est=null,estT=0,envio=null,pingEn=0,pingT=0;
+const jug=new Map();   // clave -> {t, pref, rot, nivel}
+let regEs=null,regRt=0,regFallos=0,regId="",priv=null;
 
-const valido=c=>/^\d{4}[a-z]$/.test(c);
+const valido=c=>/^[a-z0-9]{4,12}$/.test(c);
 const limpiar=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const canal=s=>"loteria-"+cod+"-"+s;
-const leer=()=>{try{return localStorage.getItem(K)||""}catch(e){return ""}};
-const guardar=c=>{try{c?localStorage.setItem(K,c):localStorage.removeItem(K)}catch(e){}};
 const setMsg=t=>{$("msg").textContent=t||""};
-
-async function enviar(obj){
-  const r=await fetch(SRV+"/"+canal("cmd"),{method:"POST",body:JSON.stringify(obj)});
-  if(!r.ok)throw new Error("HTTP "+r.status);
-}
 
 function hace(ms){
   const s=Math.max(0,Math.round(ms/1000));
@@ -108,6 +146,69 @@ function hace(ms){
   if(s<60)return s+" s";
   const m=Math.round(s/60);if(m<60)return m+" min";
   const h=Math.round(m/60);return h<48?h+" h":Math.round(h/24)+" días";
+}
+
+// ================= SERVIDOR: lista de jugadores =================
+function copiar(texto,btn){
+  const ok=()=>{btn.textContent="¡Copiada!";btn.classList.add("ok");setTimeout(()=>{btn.textContent="Copiar";btn.classList.remove("ok")},1500)};
+  const viejo=()=>{try{const t=document.createElement("textarea");t.value=texto;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();document.execCommand("copy");t.remove();ok()}catch(e){btn.textContent="Copia a mano"}};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(texto).then(ok,viejo);else viejo();
+}
+function pintarLista(){
+  const ahora=Date.now();
+  for(const [k,v] of jug)if(ahora-v.t>CADUCA)jug.delete(k);
+  const ul=$("lista");ul.textContent="";
+  const orden=[...jug.entries()].sort((a,b)=>b[1].t-a[1].t);
+  orden.forEach(([k,v])=>{
+    const li=document.createElement("li");if(k===cod)li.classList.add("sel");
+    const c=document.createElement("span");c.className="cd";c.textContent=k.toUpperCase();
+    const i=document.createElement("span");i.className="inf";
+    i.textContent=(v.pref?(v.rot?"Truco en espera":"Truco activo"):"Truco apagado")+" · visto hace "+hace(ahora-v.t);
+    const cp=document.createElement("button");cp.className="mini";cp.textContent="Copiar";cp.onclick=()=>copiar(k.toUpperCase(),cp);
+    const ct=document.createElement("button");ct.className="mini";ct.textContent="Controlar";ct.onclick=()=>{$("cod").value=k.toUpperCase();$("conectar").click();scrollTo({top:0,behavior:"smooth"})};
+    li.append(c,i,cp,ct);ul.append(li);
+  });
+  $("cuenta").textContent=jug.size?jug.size+(jug.size===1?" activo":" activos"):"";
+  $("vacioL").hidden=jug.size>0;
+  if(cod){
+    if(jug.has(cod))visto=true;
+    else if(visto){visto=false;setMsg("Esa clave ya no está activa: la app se cerró.")}
+  }
+}
+let visto=false;
+let regListo=false;
+const claves=new Map();   // base64 cifrado -> clave en claro
+const deb=t=>Uint8Array.from(atob(t),ch=>ch.charCodeAt(0));
+async function descifrar(x){
+  if(claves.has(x))return claves.get(x);
+  let k="";try{k=limpiar(new TextDecoder().decode(await crypto.subtle.decrypt({name:"RSA-OAEP"},priv,deb(x))))}catch(e){}
+  claves.set(x,k);if(claves.size>500)claves.delete(claves.keys().next().value);
+  return k;
+}
+async function recibirReg(ev){
+  let m,d;try{m=JSON.parse(ev.data);if(m.event!=="message")return;d=JSON.parse(m.message)}catch(e){return}
+  if(!priv||!d||typeof d.x!=="string"||d.x.length>600)return;
+  const k=await descifrar(d.x);if(!k)return;   // lo que no se puede descifrar no es de esta app
+  if(m.id)regId=m.id;
+  if(d.c==="adios"){jug.delete(k)}
+  else if(d.c==="app"){jug.set(k,{t:m.time*1000,pref:!!d.pref,rot:!!d.rot,nivel:d.nivel||3})}
+  pintarLista();
+}
+function conectarReg(){
+  clearTimeout(regRt);if(!priv)return;
+  if(regEs){try{regEs.close()}catch(e){}regEs=null}
+  if(!window.EventSource){return}
+  const q=regId&&regFallos<2?"?since="+encodeURIComponent(regId):"?since=3m";
+  const e=regEs=new EventSource(SRV+"/"+REG+"/sse"+q);
+  e.onopen=()=>{regFallos=0;regListo=true};
+  e.addEventListener("message",recibirReg);
+  e.onerror=()=>{if(regEs!==e)return;regFallos++;try{e.close()}catch(x){}regEs=null;regRt=setTimeout(conectarReg,Math.min(30000,3000*regFallos))};
+}
+
+// ================= CONTROL: un jugador =================
+async function enviar(obj){
+  const r=await fetch(SRV+"/"+canal("cmd"),{method:"POST",body:JSON.stringify(obj)});
+  if(!r.ok)throw new Error("HTTP "+r.status);
 }
 function pintarVis(){
   $("vis").textContent=estT?"Último dato del celular: hace "+hace(Date.now()-estT):"Esperando datos del celular…";
@@ -125,8 +226,6 @@ function pintar(){
   document.querySelectorAll(".nvb").forEach(x=>{x.classList.toggle("sel",+x.dataset.n===nv);x.setAttribute("aria-pressed",+x.dataset.n===nv);x.disabled=pendiente()});
   pintarVis();
 }
-
-// ---- Recibir el estado que publica el celular ----
 function recibir(ev){
   let m,d;try{m=JSON.parse(ev.data);if(m.event!=="message")return;d=JSON.parse(m.message)}catch(e){return}
   if(m.id)ultId=m.id;
@@ -145,15 +244,12 @@ function conectar(){
   if(es){try{es.close()}catch(e){}es=null}
   if(!cod)return;
   if(!window.EventSource){setMsg("Este navegador no permite el enlace.");return}
-  // Al abrir: since=12h trae el último estado conocido aunque el celular no esté en línea.
-  const q=ultId&&fallos<2?"?since="+encodeURIComponent(ultId):"?since=12h";
+  const q=ultId&&fallos<2?"?since="+encodeURIComponent(ultId):"?since=10m";
   const e=es=new EventSource(SRV+"/"+canal("est")+"/sse"+q);
   e.onopen=()=>{fallos=0};
   e.addEventListener("message",recibir);
   e.onerror=()=>{if(es!==e)return;fallos++;try{e.close()}catch(x){}es=null;rt=setTimeout(conectar,Math.min(30000,3000*fallos))};
 }
-
-// ---- Mandar órdenes ----
 async function mandar(cmd,cumple){
   if(pendiente())return;
   envio={t:Date.now(),cumple,ok:false,vencido:false,to:0};
@@ -165,7 +261,7 @@ async function mandar(cmd,cumple){
   setMsg("Enviado. Esperando confirmación del celular…");
   mi.to=setTimeout(()=>{
     if(mi.ok)return;mi.vencido=true;pintar();
-    setMsg("El celular no confirmó. Si la app está cerrada o sin internet, lo aplicará al abrirla (la orden se guarda hasta 12 horas).");
+    setMsg("El celular no confirmó. Puede que la app ya esté cerrada (la clave deja de servir al cerrarla).");
   },8000);
 }
 function alternar(){const v=!(est&&est.pref);return mandar({c:"truco",v},d=>d.pref===v)}
@@ -173,34 +269,67 @@ function fijarNivel(n){if(((est&&est.nivel)||3)===n)return;return mandar({c:"niv
 function ping(){
   clearTimeout(pingT);pingEn=Date.now();setMsg("Consultando al celular…");
   enviar({c:"ping",t:pingEn}).then(()=>{
-    pingT=setTimeout(()=>{if(pingEn){pingEn=0;setMsg("El celular no respondió. Puede tener la app cerrada o no tener internet.")}},7000);
+    pingT=setTimeout(()=>{if(pingEn){pingEn=0;setMsg("El celular no respondió. Puede que la app esté cerrada o sin internet.")}},7000);
   }).catch(()=>{pingEn=0;setMsg("No se pudo enviar. Revisa tu internet.")});
 }
 
-// ---- Código ----
 function mostrar(){
   const hay=valido(cod);
   $("vincular").hidden=hay;$("panel").hidden=!hay;
-  if(hay){est=null;estT=0;envio=null;ultId="";pintar();conectar();setTimeout(ping,600)}
-  else{if(es){try{es.close()}catch(e){}es=null}$("cod").focus&&setTimeout(()=>$("cod").focus(),50)}
+  if(hay){visto=jug.has(cod);$("cabCod").textContent=cod.toUpperCase();est=null;estT=0;envio=null;ultId="";setMsg("");pintar();conectar();setTimeout(ping,600)}
+  else{if(es){try{es.close()}catch(e){}es=null}}
+  pintarLista();
 }
 $("conectar").onclick=()=>{
   const c=limpiar($("cod").value);
-  if(!valido(c)){$("vErr").hidden=false;$("vErr").textContent="Son 4 números y una letra, por ejemplo 4827K.";return}
-  $("vErr").hidden=true;cod=c;guardar(c);history.replaceState(null,"","#"+c);mostrar();
+  if(!valido(c)){$("vErr").hidden=false;$("vErr").textContent="Pega la clave completa, por ejemplo K7M2QX.";return}
+  $("vErr").hidden=true;cod=c;mostrar();
+};
+$("pegar").onclick=async()=>{
+  try{const t=await navigator.clipboard.readText();$("cod").value=limpiar(t).toUpperCase();$("vErr").hidden=true;if(valido(limpiar(t)))$("conectar").click()}
+  catch(e){$("cod").focus();$("vErr").hidden=false;$("vErr").textContent="No pude leer el portapapeles: mantén pulsado en el cuadro y elige Pegar."}
 };
 $("cod").addEventListener("keydown",e=>{if(e.key==="Enter")$("conectar").click()});
-$("olv").onclick=()=>{if(!confirm("¿Quitar el código de este dispositivo?"))return;cod="";guardar("");history.replaceState(null,"",location.pathname+location.search);setMsg("");$("cod").value="";mostrar()};
+$("olv").onclick=()=>{cod="";$("cod").value="";setMsg("");mostrar()};
 $("act").onclick=ping;
 $("tog").onclick=alternar;
 document.querySelectorAll(".nvb").forEach(x=>x.onclick=()=>fijarNivel(+x.dataset.n));
-setInterval(pintarVis,15000);
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&cod&&!(es&&es.readyState===1)){fallos=0;conectar()}});
-addEventListener("online",()=>{if(cod){fallos=0;conectar()}});
+setInterval(()=>{pintarVis();pintarLista()},5000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){regFallos=0;conectarReg();if(cod&&!(es&&es.readyState===1)){fallos=0;conectar()}}});
+addEventListener("online",()=>{regFallos=0;conectarReg();if(cod){fallos=0;conectar()}});
 
-cod=limpiar(location.hash.slice(1))||limpiar(leer());
-if(valido(cod))guardar(cod);
-mostrar();
+
+// ================= Acceso: solo con la contraseña del dueño =================
+const SEC={salt:"4PmRwgLkTBo0oCyWV79eKw==",iv:"0jp6LVG1p/MO9oLK",ct:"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",iter:300000},LK="ctlLlave";
+async function abrirConLlave(jwk){
+  priv=await crypto.subtle.importKey("jwk",jwk,{name:"RSA-OAEP",hash:"SHA-256"},false,["decrypt"]);
+  $("bloqueo").hidden=true;$("todo").hidden=false;
+  mostrar();conectarReg();
+}
+async function entrar(){
+  const pw=$("pw").value;if(!pw)return;
+  $("entrar").disabled=true;$("pwErr").hidden=true;
+  try{
+    const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+    const k=await crypto.subtle.deriveKey({name:"PBKDF2",salt:deb(SEC.salt),iterations:SEC.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+    const txt=new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:deb(SEC.iv)},k,deb(SEC.ct)));
+    const jwk=JSON.parse(txt);
+    await abrirConLlave(jwk);
+    try{localStorage.setItem(LK,txt)}catch(e){}   // queda desbloqueado solo en este dispositivo hasta que pulses Bloquear
+    $("pw").value="";
+  }catch(e){$("pwErr").hidden=false;$("pwErr").textContent="Contraseña incorrecta."}
+  $("entrar").disabled=false;
+}
+$("entrar").onclick=entrar;
+$("pw").addEventListener("keydown",e=>{if(e.key==="Enter")entrar()});
+$("bloquear").onclick=()=>{try{localStorage.removeItem(LK)}catch(e){}location.reload()};
+(async()=>{
+  if(!(window.crypto&&crypto.subtle)){$("pwErr").hidden=false;$("pwErr").textContent="Este navegador no permite el acceso seguro (abre el link con https).";return}
+  let g=null;try{g=localStorage.getItem(LK)}catch(e){}
+  if(g){try{await abrirConLlave(JSON.parse(g));return}catch(e){try{localStorage.removeItem(LK)}catch(x){}}}
+  $("pw").focus();
+})();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw-control.js",{scope:"./control.html"}).catch(()=>{});
 </script>
 </body>
 </html>
