@@ -1,5 +1,5 @@
 {
-  "version": 3,
-  "notas": "Mejora el [%] Ayudando a que no se repitan cartas",
+  "version": 4,
+  "notas": "Actualización para un barajeo inteligente. \nNecesita internet.",
   "fecha": "2026-12-06"
 }
